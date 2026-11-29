@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/goforj/env/main/docs/images/logo.png" width="250" alt="goforj/env logo">
+  <img src="https://raw.githubusercontent.com/goforj/env/main/docs/images/logo-environments.png" width="250" alt="goforj/env logo">
 </p>
 
 <p align="center">
