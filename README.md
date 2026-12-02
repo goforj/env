@@ -60,35 +60,23 @@ go get github.com/goforj/env/v2
 
 ## Quickstart
 
+Read a duration from the environment. The output below assumes `APP_HTTP_TIMEOUT` is unset. For projects that use a `.env` file, call [Load](#load) at startup.
+
 ```go
 package main
 
 import (
-	"log"
-	"time"
+	"fmt"
 
 	"github.com/goforj/env/v2"
 )
 
-func init() {
-	if err := env.Load(); err != nil {
-		log.Fatalf("load env: %v", err)
-	}
-}
-
+// main reads a typed timeout from the environment.
 func main() {
-	addr := env.Get("ADDR", "127.0.0.1:8080")
-	debug := env.GetBool("DEBUG", "false")
-	timeout := env.GetDuration("HTTP_TIMEOUT", "5s")
-
-	env.Dump(addr, debug, timeout)
-	// #string "127.0.0.1:8080"
-	// #bool false
-	// #time.Duration 5s
-
-	env.Dump("container?", env.IsContainer())
-	// #string "container?"
-	// #bool false
+	// Use five seconds when APP_HTTP_TIMEOUT is unset.
+	timeout := env.GetDuration("APP_HTTP_TIMEOUT", "5s")
+	fmt.Println("HTTP timeout:", timeout)
+	// Output: HTTP timeout: 5s
 }
 ```
 
