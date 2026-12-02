@@ -19,6 +19,15 @@
 <!-- goforj:release-badges:end -->
 </p>
 
+<!-- goforj:navigation:start -->
+<p align="center">
+  <a href="#quickstart">Quick Start</a> ·
+  <a href="#environment-loading">Loading</a> ·
+  <a href="#runnable-examples">Examples</a> ·
+  <a href="#api-index">API</a>
+</p>
+<!-- goforj:navigation:end -->
+
 # Features
 
 **env** provides strongly-typed access to environment variables with predictable fallbacks. Eliminate string parsing, centralize app environment checks, and keep configuration boring. Designed to feel native to Go - and invisible when things are working.
