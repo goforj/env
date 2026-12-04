@@ -76,7 +76,7 @@ func main() {
 	// Use five seconds when APP_HTTP_TIMEOUT is unset.
 	timeout := env.GetDuration("APP_HTTP_TIMEOUT", "5s")
 	fmt.Println("HTTP timeout:", timeout)
-	// Output: HTTP timeout: 5s
+	// HTTP timeout: 5s
 }
 ```
 
