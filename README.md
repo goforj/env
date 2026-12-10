@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-    <a href="https://pkg.go.dev/github.com/goforj/env/v2"><img src="https://pkg.go.dev/badge/github.com/goforj/env/v2.svg" alt="Go Reference"></a>
+    <a href="https://pkg.go.dev/goforj.dev/env/v2"><img src="https://pkg.go.dev/badge/goforj.dev/env/v2.svg" alt="Go Reference"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/env/actions"><img src="https://github.com/goforj/env/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://go.dev"><img src="https://img.shields.io/badge/go-1.24.4+-blue?logo=go" alt="Go version"></a>
@@ -55,7 +55,7 @@ env solves this by providing typed accessors with fallbacks, so configuration st
 ## Installation
 
 ```bash
-go get github.com/goforj/env/v2
+go get goforj.dev/env/v2
 ```
 
 ## Quickstart
@@ -68,7 +68,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/goforj/env/v2"
+	"goforj.dev/env/v2"
 )
 
 // main reads a typed timeout from the environment.
@@ -90,7 +90,7 @@ package main
 import (
 	"os"
 
-	"github.com/goforj/env/v2"
+	"goforj.dev/env/v2"
 )
 
 func main() {
