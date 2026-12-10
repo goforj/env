@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/goforj/env/v2"
+	"goforj.dev/env/v2"
 )
 
 type snapshot struct {

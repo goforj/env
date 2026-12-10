@@ -460,7 +460,7 @@ func writeMain(base string, fd *FuncDoc, importPath string, nameCollides bool) e
 			imports["path/filepath"] = true
 		}
 		if strings.Contains(ex.Code, "godump.") {
-			imports["github.com/goforj/godump"] = true
+			imports["goforj.dev/godump"] = true
 		}
 	}
 

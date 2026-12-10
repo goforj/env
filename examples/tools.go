@@ -4,4 +4,4 @@
 // Package examples pins the library dependency used by generated examples.
 package examples
 
-import _ "github.com/goforj/env/v2"
+import _ "goforj.dev/env/v2"

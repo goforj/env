@@ -8,7 +8,7 @@ package main
 import (
 	"os"
 
-	"github.com/goforj/env/v2"
+	"goforj.dev/env/v2"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.

@@ -5,7 +5,7 @@
 
 package main
 
-import "github.com/goforj/env/v2"
+import "goforj.dev/env/v2"
 
 // main keeps this documented example executable so API drift fails during compilation.
 func main() {
