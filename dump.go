@@ -5,7 +5,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/goforj/godump"
+	"goforj.dev/godump"
 )
 
 var dumpState = struct {

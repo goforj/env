@@ -12,7 +12,7 @@ import (
 // @group Typed getters
 // @behavior readonly
 //
-// Examples use github.com/goforj/godump to illustrate the concrete type.
+// Examples use goforj.dev/godump to illustrate the concrete type.
 //
 // Example: fallback when unset
 //
