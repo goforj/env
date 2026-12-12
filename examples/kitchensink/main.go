@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	"goforj.dev/env/v2"
+	"goforj.dev/env/v3"
 )
 
 type snapshot struct {
@@ -61,13 +61,13 @@ func main() {
 		IsTestingOrLocal:  env.IsAppEnvTestingOrLocal(),
 		IsLocalOrStaging:  env.IsAppEnvLocalOrStaging(),
 		Addr:              env.Get("ADDR", "127.0.0.1:8080"),
-		Debug:             env.GetBool("DEBUG", "false"),
-		Port:              env.GetInt("PORT", "3000"),
-		Limit:             env.GetInt64("LIMIT", "1024"),
-		Workers:           env.GetUint("WORKERS", "4"),
-		MaxItems:          env.GetUint64("MAX_ITEMS", "5000"),
-		Threshold:         env.GetFloat("THRESHOLD", "0.75"),
-		Timeout:           env.GetDuration("HTTP_TIMEOUT", "5s"),
+		Debug:             env.Get("DEBUG", false),
+		Port:              env.Get("PORT", 3000),
+		Limit:             env.Get("LIMIT", int64(1024)),
+		Workers:           env.Get("WORKERS", uint(4)),
+		MaxItems:          env.Get("MAX_ITEMS", uint64(5000)),
+		Threshold:         env.Get("THRESHOLD", 0.75),
+		Timeout:           env.Get("HTTP_TIMEOUT", 5*time.Second),
 		Peers:             env.GetSlice("PEERS", "10.0.0.1,10.0.0.2"),
 		Limits:            env.GetMap("LIMITS", "read=10,write=5"),
 		AppEnvEnum:        env.GetEnum("APP_ENV", "local", []string{"local", "staging", "production"}),

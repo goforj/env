@@ -4,7 +4,6 @@ import (
 	"os"
 	"sort"
 	"strings"
-	"time"
 )
 
 // Scope composes a stable environment variable prefix for related keys.
@@ -176,55 +175,6 @@ func (s Scope) ChildNames(rootKeys []string) []string {
 // @behavior readonly
 func (s Scope) Get(key, fallback string) string {
 	return Get(s.Key(key), fallback)
-}
-
-// GetInt returns the int value for key within the scope.
-// @group Typed getters
-// @behavior readonly
-func (s Scope) GetInt(key, fallback string) int {
-	return GetInt(s.Key(key), fallback)
-}
-
-// GetInt64 returns the int64 value for key within the scope.
-// @group Typed getters
-// @behavior readonly
-func (s Scope) GetInt64(key, fallback string) int64 {
-	return GetInt64(s.Key(key), fallback)
-}
-
-// GetUint returns the uint value for key within the scope.
-// @group Typed getters
-// @behavior readonly
-func (s Scope) GetUint(key, fallback string) uint {
-	return GetUint(s.Key(key), fallback)
-}
-
-// GetUint64 returns the uint64 value for key within the scope.
-// @group Typed getters
-// @behavior readonly
-func (s Scope) GetUint64(key, fallback string) uint64 {
-	return GetUint64(s.Key(key), fallback)
-}
-
-// GetFloat returns the float64 value for key within the scope.
-// @group Typed getters
-// @behavior readonly
-func (s Scope) GetFloat(key, fallback string) float64 {
-	return GetFloat(s.Key(key), fallback)
-}
-
-// GetBool returns the bool value for key within the scope.
-// @group Typed getters
-// @behavior readonly
-func (s Scope) GetBool(key, fallback string) bool {
-	return GetBool(s.Key(key), fallback)
-}
-
-// GetDuration returns the duration value for key within the scope.
-// @group Typed getters
-// @behavior readonly
-func (s Scope) GetDuration(key, fallback string) time.Duration {
-	return GetDuration(s.Key(key), fallback)
 }
 
 // GetEnum returns the enum value for key within the scope.

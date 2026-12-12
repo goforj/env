@@ -46,7 +46,7 @@ func TestGet(t *testing.T) {
 // TestGetInt ensures decimal integers parse without changing fallback semantics.
 func TestGetInt(t *testing.T) {
 	withEnv("PORT", "8080", func() {
-		if got := GetInt("PORT", "1234"); got != 8080 {
+		if got := Get("PORT", 1234); got != 8080 {
 			t.Fatalf("expected 8080, got %d", got)
 		}
 	})
@@ -55,7 +55,7 @@ func TestGetInt(t *testing.T) {
 // TestGetInt64 ensures full-width signed values are preserved.
 func TestGetInt64(t *testing.T) {
 	withEnv("MAX", "9223372036854775807", func() {
-		if got := GetInt64("MAX", "0"); got != 9223372036854775807 {
+		if got := Get("MAX", int64(0)); got != 9223372036854775807 {
 			t.Fatalf("int64 mismatch")
 		}
 	})
@@ -64,7 +64,7 @@ func TestGetInt64(t *testing.T) {
 // TestGetUint ensures unsigned values reject invalid text through the fallback path.
 func TestGetUint(t *testing.T) {
 	withEnv("COUNT", "42", func() {
-		if got := GetUint("COUNT", "1"); got != 42 {
+		if got := Get("COUNT", uint(1)); got != 42 {
 			t.Fatalf("expected 42, got %d", got)
 		}
 	})
@@ -77,7 +77,7 @@ func TestGetUintUsesNativeWidth(t *testing.T) {
 	}
 	value := strconv.FormatUint(uint64(1)<<40, 10)
 	withEnv("ENV_QPASS_NATIVE_UINT", value, func() {
-		if got := GetUint("ENV_QPASS_NATIVE_UINT", "0"); uint64(got) != uint64(1)<<40 {
+		if got := Get("ENV_QPASS_NATIVE_UINT", uint(0)); uint64(got) != uint64(1)<<40 {
 			t.Fatalf("expected native-width uint, got %d", got)
 		}
 	})
@@ -86,7 +86,7 @@ func TestGetUintUsesNativeWidth(t *testing.T) {
 // TestGetUint64 ensures full-width unsigned values are preserved.
 func TestGetUint64(t *testing.T) {
 	withEnv("BIGCOUNT", "10000", func() {
-		if got := GetUint64("BIGCOUNT", "1"); got != 10000 {
+		if got := Get("BIGCOUNT", uint64(1)); got != 10000 {
 			t.Fatalf("expected 10000, got %d", got)
 		}
 	})
@@ -95,7 +95,7 @@ func TestGetUint64(t *testing.T) {
 // TestGetFloat ensures floating-point values parse without losing fallback behavior.
 func TestGetFloat(t *testing.T) {
 	withEnv("THRESH", "0.75", func() {
-		if got := GetFloat("THRESH", "1.0"); got != 0.75 {
+		if got := Get("THRESH", float64(1.0)); got != 0.75 {
 			t.Fatalf("expected 0.75, got %f", got)
 		}
 	})
@@ -120,7 +120,7 @@ func TestGetBool(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			withEnv("DEBUG", test.value, func() {
-				if got := GetBool("DEBUG", "false"); got != test.want {
+				if got := Get("DEBUG", false); got != test.want {
 					t.Fatalf("GetBool(DEBUG, false) = %t, want %t", got, test.want)
 				}
 			})
@@ -128,11 +128,11 @@ func TestGetBool(t *testing.T) {
 	}
 }
 
-// TestGetBoolParsesExtendedFallback verifies absent and invalid values use the same expanded fallback vocabulary.
-func TestGetBoolParsesExtendedFallback(t *testing.T) {
+// TestGetBoolUsesTypedFallback verifies invalid values use the typed fallback.
+func TestGetBoolUsesTypedFallback(t *testing.T) {
 	withEnv("DEBUG", "invalid", func() {
-		if !GetBool("DEBUG", "yes") {
-			t.Fatal("expected yes fallback to enable the value")
+		if !Get("DEBUG", true) {
+			t.Fatal("expected true fallback to enable the value")
 		}
 	})
 }
@@ -140,12 +140,12 @@ func TestGetBoolParsesExtendedFallback(t *testing.T) {
 // TestMustGetBoolAcceptsExtendedValues keeps required booleans consistent with optional getters.
 func TestMustGetBoolAcceptsExtendedValues(t *testing.T) {
 	withEnv("FEATURE_ENABLED", "on", func() {
-		if !MustGetBool("FEATURE_ENABLED") {
+		if !MustGet[bool]("FEATURE_ENABLED") {
 			t.Fatal("expected on to enable the required value")
 		}
 	})
 	withEnv("FEATURE_ENABLED", "no", func() {
-		if MustGetBool("FEATURE_ENABLED") {
+		if MustGet[bool]("FEATURE_ENABLED") {
 			t.Fatal("expected no to disable the required value")
 		}
 	})
@@ -154,7 +154,7 @@ func TestMustGetBoolAcceptsExtendedValues(t *testing.T) {
 // TestGetDuration ensures Go duration syntax is honored with a safe fallback.
 func TestGetDuration(t *testing.T) {
 	withEnv("TIMEOUT", "5s", func() {
-		if got := GetDuration("TIMEOUT", "1s"); got != 5*time.Second {
+		if got := Get("TIMEOUT", 1*time.Second); got != 5*time.Second {
 			t.Fatalf("expected 5s, got %v", got)
 		}
 	})
@@ -282,7 +282,7 @@ func TestSliceAndMapEmptyFallbacks(t *testing.T) {
 // TestMustGet ensures required strings are returned without fallback ambiguity.
 func TestMustGet(t *testing.T) {
 	withEnv("SECRET", "abc123", func() {
-		if MustGet("SECRET") != "abc123" {
+		if MustGet[string]("SECRET") != "abc123" {
 			t.Fatalf("expected abc123")
 		}
 	})
@@ -296,14 +296,14 @@ func TestMustGetMissing(t *testing.T) {
 		}
 	}()
 	withEnv("MISSING", "", func() {
-		MustGet("MISSING")
+		MustGet[string]("MISSING")
 	})
 }
 
 // TestMustGetInt ensures required integers return their parsed value.
 func TestMustGetInt(t *testing.T) {
 	withEnv("PORTX", "9000", func() {
-		if MustGetInt("PORTX") != 9000 {
+		if MustGet[int]("PORTX") != 9000 {
 			t.Fatalf("expected 9000")
 		}
 	})
@@ -314,7 +314,7 @@ func TestMustGetIntPanicsOnMissingAndInvalid(t *testing.T) {
 	for _, value := range []string{"", "not-an-int"} {
 		t.Run(value, func(t *testing.T) {
 			withEnv("ENV_QPASS_REQUIRED_INT", value, func() {
-				expectPanic(t, "MustGetInt", func() { MustGetInt("ENV_QPASS_REQUIRED_INT") })
+				expectPanic(t, "MustGetInt", func() { MustGet[int]("ENV_QPASS_REQUIRED_INT") })
 			})
 		})
 	}
@@ -323,7 +323,7 @@ func TestMustGetIntPanicsOnMissingAndInvalid(t *testing.T) {
 // TestMustGetBool ensures required booleans return their parsed value.
 func TestMustGetBool(t *testing.T) {
 	withEnv("ENABLED", "true", func() {
-		if !MustGetBool("ENABLED") {
+		if !MustGet[bool]("ENABLED") {
 			t.Fatalf("expected true")
 		}
 	})
@@ -334,7 +334,7 @@ func TestMustGetBoolPanicsOnMissingAndInvalid(t *testing.T) {
 	for _, value := range []string{"", "not-a-bool"} {
 		t.Run(value, func(t *testing.T) {
 			withEnv("ENV_QPASS_REQUIRED_BOOL", value, func() {
-				expectPanic(t, "MustGetBool", func() { MustGetBool("ENV_QPASS_REQUIRED_BOOL") })
+				expectPanic(t, "MustGetBool", func() { MustGet[bool]("ENV_QPASS_REQUIRED_BOOL") })
 			})
 		})
 	}
@@ -356,65 +356,65 @@ func FuzzGetMap(f *testing.F) {
 // TestGettersReturnFallbackOnBadValues ensures optional typed configuration never leaks parse failures as zero values.
 func TestGettersReturnFallbackOnBadValues(t *testing.T) {
 	withEnv("BAD_INT", "nope", func() {
-		if got := GetInt("BAD_INT", "10"); got != 10 {
+		if got := Get("BAD_INT", 10); got != 10 {
 			t.Fatalf("int fallback expected 10, got %d", got)
 		}
-		if got := GetInt("BAD_INT", ""); got != 0 {
-			t.Fatalf("int fallback expected 0 on bad env+fallback, got %d", got)
+		if got := Get("BAD_INT", 0); got != 0 {
+			t.Fatalf("int fallback expected 0 on invalid input with a zero default, got %d", got)
 		}
 	})
 
 	withEnv("BAD_INT64", "xx", func() {
-		if got := GetInt64("BAD_INT64", "20"); got != 20 {
+		if got := Get("BAD_INT64", int64(20)); got != 20 {
 			t.Fatalf("int64 fallback expected 20, got %d", got)
 		}
-		if got := GetInt64("BAD_INT64", ""); got != 0 {
-			t.Fatalf("int64 fallback expected 0 on bad env+fallback, got %d", got)
+		if got := Get("BAD_INT64", int64(0)); got != 0 {
+			t.Fatalf("int64 fallback expected 0 on invalid input with a zero default, got %d", got)
 		}
 	})
 
 	withEnv("BAD_UINT", "-1", func() {
-		if got := GetUint("BAD_UINT", "7"); got != 7 {
+		if got := Get("BAD_UINT", uint(7)); got != 7 {
 			t.Fatalf("uint fallback expected 7, got %d", got)
 		}
-		if got := GetUint("BAD_UINT", ""); got != 0 {
-			t.Fatalf("uint fallback expected 0 on bad env+fallback, got %d", got)
+		if got := Get("BAD_UINT", uint(0)); got != 0 {
+			t.Fatalf("uint fallback expected 0 on invalid input with a zero default, got %d", got)
 		}
 	})
 
 	withEnv("BAD_UINT64", "-1", func() {
-		if got := GetUint64("BAD_UINT64", "9"); got != 9 {
+		if got := Get("BAD_UINT64", uint64(9)); got != 9 {
 			t.Fatalf("uint64 fallback expected 9, got %d", got)
 		}
-		if got := GetUint64("BAD_UINT64", ""); got != 0 {
-			t.Fatalf("uint64 fallback expected 0 on bad env+fallback, got %d", got)
+		if got := Get("BAD_UINT64", uint64(0)); got != 0 {
+			t.Fatalf("uint64 fallback expected 0 on invalid input with a zero default, got %d", got)
 		}
 	})
 
 	withEnv("BAD_FLOAT", "not-float", func() {
-		if got := GetFloat("BAD_FLOAT", "1.5"); got != 1.5 {
+		if got := Get("BAD_FLOAT", float64(1.5)); got != 1.5 {
 			t.Fatalf("float fallback expected 1.5, got %f", got)
 		}
-		if got := GetFloat("BAD_FLOAT", ""); got != 0 {
-			t.Fatalf("float fallback expected 0 on bad env+fallback, got %f", got)
+		if got := Get("BAD_FLOAT", float64(0)); got != 0 {
+			t.Fatalf("float fallback expected 0 on invalid input with a zero default, got %f", got)
 		}
 	})
 
 	withEnv("BAD_BOOL", "maybe", func() {
-		if got := GetBool("BAD_BOOL", "true"); got != true {
+		if got := Get("BAD_BOOL", true); got != true {
 			t.Fatalf("bool fallback expected true, got %v", got)
 		}
-		if got := GetBool("BAD_BOOL", ""); got != false {
-			t.Fatalf("bool fallback expected false on bad env+fallback, got %v", got)
+		if got := Get("BAD_BOOL", false); got != false {
+			t.Fatalf("bool fallback expected false on invalid input with a zero default, got %v", got)
 		}
 	})
 
 	withEnv("BAD_DURATION", "sometimes", func() {
-		if got := GetDuration("BAD_DURATION", "5s"); got != 5*time.Second {
+		if got := Get("BAD_DURATION", 5*time.Second); got != 5*time.Second {
 			t.Fatalf("duration fallback expected 5s, got %v", got)
 		}
-		if got := GetDuration("BAD_DURATION", ""); got != 0 {
-			t.Fatalf("duration fallback expected 0 on bad env+fallback, got %v", got)
+		if got := Get("BAD_DURATION", 0*time.Second); got != 0 {
+			t.Fatalf("duration fallback expected 0 on invalid input with a zero default, got %v", got)
 		}
 	})
 }

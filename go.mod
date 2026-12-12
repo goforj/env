@@ -1,4 +1,4 @@
-module goforj.dev/env/v2
+module goforj.dev/env/v3
 
 go 1.24.4
 
