@@ -447,21 +447,30 @@ func writeMain(base string, fd *FuncDoc, importPath string, nameCollides bool) e
 	}
 
 	for _, ex := range fd.Examples {
-		if strings.Contains(ex.Code, "fmt.") {
-			imports["fmt"] = true
+		// Only selectors in Go code require imports. Expected output can mention types such as time.Duration.
+		file, err := parser.ParseFile(token.NewFileSet(), "example.go", "package main\nfunc main() {\n"+ex.Code+"\n}", 0)
+		if err != nil {
+			return fmt.Errorf("parse example %s: %w", funcIdentity(fd.Receiver, fd.Name), err)
 		}
-		if strings.Contains(ex.Code, "strings.") {
-			imports["strings"] = true
-		}
-		if strings.Contains(ex.Code, "os.") {
-			imports["os"] = true
-		}
-		if strings.Contains(ex.Code, "filepath.") {
-			imports["path/filepath"] = true
-		}
-		if strings.Contains(ex.Code, "godump.") {
-			imports["goforj.dev/godump"] = true
-		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			selector, ok := node.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			id, ok := selector.X.(*ast.Ident)
+			if !ok || id.Obj != nil {
+				return true
+			}
+			switch id.Name {
+			case "fmt", "strings", "os", "time":
+				imports[id.Name] = true
+			case "filepath":
+				imports["path/filepath"] = true
+			case "godump":
+				imports["goforj.dev/godump"] = true
+			}
+			return true
+		})
 	}
 
 	writeImports(&buf, imports)

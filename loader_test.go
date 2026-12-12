@@ -73,7 +73,11 @@ func changeWorkingDirectoryWithin(t *testing.T, directory, searchRoot string) {
 	if err := os.Chdir(directory); err != nil {
 		t.Fatalf("change working directory: %v", err)
 	}
-	root := filepath.Clean(searchRoot)
+	// Getwd may resolve the macOS /var symlink when a test changes directory.
+	root, err := filepath.EvalSymlinks(searchRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
 	stat := envFileStat
 	envFileStat = func(path string) (os.FileInfo, error) {
 		relative, err := filepath.Rel(root, filepath.Clean(path))
