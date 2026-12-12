@@ -214,7 +214,7 @@ Small APIs. Explicit process mutation. Predictable failure modes.
 | **Debugging** | [Dump](#dump) |
 | **Environment loading** | [IsEnvLoaded](#isenvloaded) · [Load](#load) · [LoadEnvFileIfExists](#loadenvfileifexists) · [Reload](#reload) |
 | **Runtime** | [Arch](#arch) · [IsBSD](#isbsd) · [IsContainerOS](#iscontaineros) · [IsLinux](#islinux) · [IsMac](#ismac) · [IsUnix](#isunix) · [IsWindows](#iswindows) · [OS](#os) |
-| **Typed getters** | [Get](#get) · [GetBool](#getbool) · [GetDuration](#getduration) · [GetEnum](#getenum) · [GetFloat](#getfloat) · [GetInt](#getint) · [GetInt64](#getint64) · [GetMap](#getmap) · [GetMapInt](#getmapint) · [GetSlice](#getslice) · [GetUint](#getuint) · [GetUint64](#getuint64) · [MustGet](#mustget) · [MustGetBool](#mustgetbool) · [MustGetInt](#mustgetint) · [Scope.Child](#scope-child) · [Scope.ChildNames](#scope-childnames) · [Scope.Get](#scope-get) · [Scope.GetBool](#scope-getbool) · [Scope.GetDuration](#scope-getduration) · [Scope.GetEnum](#scope-getenum) · [Scope.GetFloat](#scope-getfloat) · [Scope.GetInt](#scope-getint) · [Scope.GetInt64](#scope-getint64) · [Scope.GetMap](#scope-getmap) · [Scope.GetMapInt](#scope-getmapint) · [Scope.GetSlice](#scope-getslice) · [Scope.GetUint](#scope-getuint) · [Scope.GetUint64](#scope-getuint64) · [Scope.Key](#scope-key) · [WithPrefix](#withprefix) |
+| **Typed getters** | [Get](#get) · [GetBool](#getbool) · [GetDuration](#getduration) · [GetEnum](#getenum) · [GetFloat](#getfloat) · [GetInt](#getint) · [GetInt64](#getint64) · [GetMap](#getmap) · [GetMapInt](#getmapint) · [GetSlice](#getslice) · [GetUint](#getuint) · [GetUint64](#getuint64) · [MustGet](#mustget) · [MustGetBool](#mustgetbool) · [MustGetInt](#mustgetint) · [Scope.Child](#scope-child) · [Scope.ChildNames](#scope-childnames) · [Scope.Get](#scope-get) · [Scope.GetBool](#scope-getbool) · [Scope.GetDuration](#scope-getduration) · [Scope.GetEnum](#scope-getenum) · [Scope.GetFloat](#scope-getfloat) · [Scope.GetInt](#scope-getint) · [Scope.GetInt64](#scope-getint64) · [Scope.GetMap](#scope-getmap) · [Scope.GetMapInt](#scope-getmapint) · [Scope.GetSlice](#scope-getslice) · [Scope.GetUint](#scope-getuint) · [Scope.GetUint64](#scope-getuint64) · [Scope.Key](#scope-key) · [Value](#value) · [WithPrefix](#withprefix) |
 
 
 ## Application environment
@@ -1064,6 +1064,27 @@ GetUint64 returns the uint64 value for key within the scope.
 ### <a id="scope-key"></a>Scope.Key
 
 Key builds the fully qualified environment key for key within the scope.
+
+### <a id="value"></a>Value
+
+Value reads key using the type of fallback. Missing, empty, or invalid values use
+fallback. Explicit zero and false values take precedence over the default.
+Supported defaults are string, bool, int, int64, uint, uint64, float64, and time.Duration.
+
+_Example: typed defaults_
+
+```go
+_ = os.Setenv("WORKERS", "0")
+fmt.Println(env.Value("WORKERS", 4))
+// 0
+_ = os.Unsetenv("HTTP_TIMEOUT")
+fmt.Println(env.Value("HTTP_TIMEOUT", 5*time.Second))
+// 5s
+_ = os.Setenv("MAIL_ENABLED", "off")
+mail := env.WithPrefix("MAIL")
+fmt.Println(env.Value(mail.Key("ENABLED"), true))
+// false
+```
 
 ### <a id="withprefix"></a>WithPrefix
 
