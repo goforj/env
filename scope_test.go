@@ -67,28 +67,28 @@ func TestScopeGettersDelegate(t *testing.T) {
 	if got := scope.Get("DRIVER", "s3"); got != "local" {
 		t.Fatalf("expected local, got %q", got)
 	}
-	if got := scope.GetDuration("TIMEOUT", "5s"); got != 30*time.Second {
+	if got := Get(scope.Key("TIMEOUT"), 5*time.Second); got != 30*time.Second {
 		t.Fatalf("expected 30s, got %v", got)
 	}
-	if got := scope.GetInt("INT", "0"); got != 7 {
+	if got := Get(scope.Key("INT"), 0); got != 7 {
 		t.Fatalf("expected int 7, got %d", got)
 	}
-	if got := scope.GetInt64("INT64", "0"); got != 9223372036854775807 {
+	if got := Get(scope.Key("INT64"), int64(0)); got != 9223372036854775807 {
 		t.Fatalf("unexpected int64: %d", got)
 	}
-	if got := scope.GetUint("UINT", "0"); got != 8 {
+	if got := Get(scope.Key("UINT"), uint(0)); got != 8 {
 		t.Fatalf("expected uint 8, got %d", got)
 	}
-	if got := scope.GetUint64("UINT64", "0"); got != 18446744073709551615 {
+	if got := Get(scope.Key("UINT64"), uint64(0)); got != 18446744073709551615 {
 		t.Fatalf("unexpected uint64: %d", got)
 	}
-	if got := scope.GetFloat("FLOAT", "0"); got != 1.5 {
+	if got := Get(scope.Key("FLOAT"), float64(0)); got != 1.5 {
 		t.Fatalf("expected float 1.5, got %v", got)
 	}
 	if got := scope.GetEnum("ENUM", "red", []string{"red", "blue"}); got != "blue" {
 		t.Fatalf("expected enum blue, got %q", got)
 	}
-	if got := public.GetBool("ENABLED", "false"); !got {
+	if got := Get(public.Key("ENABLED"), false); !got {
 		t.Fatal("expected true")
 	}
 	if got := public.GetSlice("PEERS", ""); !reflect.DeepEqual(got, []string{"a", "b"}) {

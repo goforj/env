@@ -6,22 +6,24 @@
 package main
 
 import (
+	"fmt"
 	"os"
+	"time"
 
-	"goforj.dev/env/v2"
+	"goforj.dev/env/v3"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
 func main() {
-	// MustGet returns the value of key or panics if missing/empty.
+	// MustGet reads a required setting at startup. Missing, empty, or invalid
+	// values panic with the key so diagnostics never expose the raw value.
+	// It accepts the same scalar types as Get.
 
-	// Example: required secret
-	_ = os.Setenv("API_SECRET", "s3cr3t")
-	secret := env.MustGet("API_SECRET")
-	env.Dump(secret)
-	// #string "s3cr3t"
-
-	// Example: panic on missing value
-	os.Unsetenv("API_SECRET")
-	secret = env.MustGet("API_SECRET") // panics: env variable missing: API_SECRET
+	// Example: required settings
+	_ = os.Setenv("PORT", "8080")
+	fmt.Println(env.MustGet[int]("PORT"))
+	// 8080
+	_ = os.Setenv("HTTP_TIMEOUT", "2s")
+	fmt.Println(env.MustGet[time.Duration]("HTTP_TIMEOUT"))
+	// 2s
 }

@@ -6,24 +6,28 @@
 package main
 
 import (
+	"fmt"
 	"os"
+	"time"
 
-	"goforj.dev/env/v2"
+	"goforj.dev/env/v3"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
 func main() {
-	// Get returns the environment variable for key or fallback when empty.
+	// Get reads key using the type of fallback. Missing, empty, or invalid values use
+	// fallback. Explicit zero and false values take precedence over the default.
+	// Supported defaults are string, bool, int, int64, uint, uint64, float64, and time.Duration.
 
-	// Example: fallback when unset
-	os.Unsetenv("DB_HOST")
-	host := env.Get("DB_HOST", "localhost")
-	env.Dump(host)
-	// #string "localhost"
-
-	// Example: prefer existing value
-	_ = os.Setenv("DB_HOST", "db.internal")
-	host = env.Get("DB_HOST", "localhost")
-	env.Dump(host)
-	// #string "db.internal"
+	// Example: typed defaults
+	_ = os.Setenv("WORKERS", "0")
+	fmt.Println(env.Get("WORKERS", 4))
+	// 0
+	_ = os.Unsetenv("HTTP_TIMEOUT")
+	fmt.Println(env.Get("HTTP_TIMEOUT", 5*time.Second))
+	// 5s
+	_ = os.Setenv("MAIL_ENABLED", "off")
+	mail := env.WithPrefix("MAIL")
+	fmt.Println(env.Get(mail.Key("ENABLED"), true))
+	// false
 }

@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-    <a href="https://pkg.go.dev/goforj.dev/env/v2"><img src="https://pkg.go.dev/badge/goforj.dev/env/v2.svg" alt="Go Reference"></a>
+    <a href="https://pkg.go.dev/goforj.dev/env/v3"><img src="https://pkg.go.dev/badge/goforj.dev/env/v3.svg" alt="Go Reference"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/env/actions"><img src="https://github.com/goforj/env/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://go.dev"><img src="https://img.shields.io/badge/go-1.24.4+-blue?logo=go" alt="Go version"></a>
@@ -28,35 +28,26 @@
 </p>
 <!-- goforj:navigation:end -->
 
-# Features
+# Env
 
-**env** provides strongly-typed access to environment variables with predictable fallbacks. Eliminate string parsing, centralize app environment checks, and keep configuration boring. Designed to feel native to Go - and invisible when things are working.
+Read an optional setting with a Go default, or require a valid value at startup.
 
-- **Strongly typed getters** - `int`, `bool`, `float`, `duration`, slices, maps
-- **Explicit fallback and required-value APIs** - fallback getters stay permissive; `MustGet*` panics on missing or invalid required values
-- **Application environment helpers** - `local`, `staging`, `production`
-- **Minimal dependencies** - Pure Go, lightweight, minimal surface area
-- **Framework-agnostic** - works with any Go app
-- **Enum validation** - constrain values with allowed sets
-- **Transactional env loading** - discovery, parsing, and process updates succeed together or leave the prior environment intact
-- **Composable building block** - ideal for config structs and startup wiring
+```go
+port := env.Get("PORT", 8080)
+debug := env.Get("DEBUG", false)
+timeout := env.Get("HTTP_TIMEOUT", 5*time.Second)
+token := env.MustGet[string]("API_TOKEN")
+```
 
-## Why env?
-
-Accessing environment variables in Go often leads to:
-
-- Repeated parsing logic
-- Unsafe string conversions
-- Inconsistent defaults
-- Scattered app environment checks
-
-env solves this by providing typed accessors with fallbacks, so configuration stays boring and predictable.
+Only missing, empty, or invalid values use the default. An explicit zero or false wins. Use `MustGet[T]` for required settings. It panics with the key if the value is missing, empty, or invalid.
 
 ## Installation
 
 ```bash
-go get goforj.dev/env/v2
+go get goforj.dev/env/v3
 ```
+
+Upgrading from v2? See the [migration guide](UPGRADING.md).
 
 ## Quickstart
 
@@ -67,14 +58,15 @@ package main
 
 import (
 	"fmt"
+	"time"
 
-	"goforj.dev/env/v2"
+	"goforj.dev/env/v3"
 )
 
 // main reads a typed timeout from the environment.
 func main() {
 	// Use five seconds when APP_HTTP_TIMEOUT is unset.
-	timeout := env.GetDuration("APP_HTTP_TIMEOUT", "5s")
+	timeout := env.Get("APP_HTTP_TIMEOUT", 5*time.Second)
 	fmt.Println("HTTP timeout:", timeout)
 	// HTTP timeout: 5s
 }
@@ -90,7 +82,7 @@ package main
 import (
 	"os"
 
-	"goforj.dev/env/v2"
+	"goforj.dev/env/v3"
 )
 
 func main() {
@@ -157,20 +149,6 @@ Discovery and parsing finish before any process mutation. `Load` returns filesys
 
 An existing process `APP_ENV` selects the application layer and cannot be replaced by a file. An explicitly empty process `APP_ENV` selects local files while remaining empty. When the process does not provide `APP_ENV`, `.env` may select the application layer; if neither source provides it, the loader defaults it to `local`. A file-owned `APP_ENV` is refreshed before layer selection on reload.
 
-### v2.6 behavior notes
-
-`Load` and `Reload` now follow the conventional dotenv precedence rule: existing process variables win and dotenv files supply missing values. Applications that intentionally relied on a file replacing an exported process variable should unset that variable before calling `Load`.
-
-### v2.5 behavior notes
-
-The public v2 call shapes are unchanged. The quality pass makes previously implicit failure and reload behavior explicit:
-
-- `Load` and `Reload` return dotenv, filesystem, and environment-application errors rather than panicking.
-- `Reload` restores removed file keys to their pre-first-load ambient values instead of blindly unsetting them.
-- `MustGetInt` and `MustGetBool` now honor their documented contract and panic for missing or invalid values.
-- `GetUint` parses at the platform's native `uint` width, and `GetMap` trims keys and values around `=`.
-- `LoadEnvFileIfExists` remains a compatibility alias for `Load`.
-
 ## Debug output and secrets
 
 `Dump` intentionally prints the raw values passed to it and performs no redaction. Never pass credentials, tokens, private keys, or other secrets. Loader diagnostics (`ENV_DEBUG=3`) print only selected file paths and `APP_ENV`, never dotenv keys or values.
@@ -214,7 +192,7 @@ Small APIs. Explicit process mutation. Predictable failure modes.
 | **Debugging** | [Dump](#dump) |
 | **Environment loading** | [IsEnvLoaded](#isenvloaded) · [Load](#load) · [LoadEnvFileIfExists](#loadenvfileifexists) · [Reload](#reload) |
 | **Runtime** | [Arch](#arch) · [IsBSD](#isbsd) · [IsContainerOS](#iscontaineros) · [IsLinux](#islinux) · [IsMac](#ismac) · [IsUnix](#isunix) · [IsWindows](#iswindows) · [OS](#os) |
-| **Typed getters** | [Get](#get) · [GetBool](#getbool) · [GetDuration](#getduration) · [GetEnum](#getenum) · [GetFloat](#getfloat) · [GetInt](#getint) · [GetInt64](#getint64) · [GetMap](#getmap) · [GetMapInt](#getmapint) · [GetSlice](#getslice) · [GetUint](#getuint) · [GetUint64](#getuint64) · [MustGet](#mustget) · [MustGetBool](#mustgetbool) · [MustGetInt](#mustgetint) · [Scope.Child](#scope-child) · [Scope.ChildNames](#scope-childnames) · [Scope.Get](#scope-get) · [Scope.GetBool](#scope-getbool) · [Scope.GetDuration](#scope-getduration) · [Scope.GetEnum](#scope-getenum) · [Scope.GetFloat](#scope-getfloat) · [Scope.GetInt](#scope-getint) · [Scope.GetInt64](#scope-getint64) · [Scope.GetMap](#scope-getmap) · [Scope.GetMapInt](#scope-getmapint) · [Scope.GetSlice](#scope-getslice) · [Scope.GetUint](#scope-getuint) · [Scope.GetUint64](#scope-getuint64) · [Scope.Key](#scope-key) · [Value](#value) · [WithPrefix](#withprefix) |
+| **Typed getters** | [Get](#get) · [GetEnum](#getenum) · [GetMap](#getmap) · [GetMapInt](#getmapint) · [GetSlice](#getslice) · [MustGet](#mustget) · [Scope.Child](#scope-child) · [Scope.ChildNames](#scope-childnames) · [Scope.Get](#scope-get) · [Scope.GetEnum](#scope-getenum) · [Scope.GetMap](#scope-getmap) · [Scope.GetMapInt](#scope-getmapint) · [Scope.GetSlice](#scope-getslice) · [Scope.Key](#scope-key) · [WithPrefix](#withprefix) |
 
 
 ## Application environment
@@ -630,68 +608,23 @@ env.Dump(env.OS())
 
 ### <a id="get"></a>Get
 
-Get returns the environment variable for key or fallback when empty.
+Get reads key using the type of fallback. Missing, empty, or invalid values use
+fallback. Explicit zero and false values take precedence over the default.
+Supported defaults are string, bool, int, int64, uint, uint64, float64, and time.Duration.
 
-_Example: fallback when unset_
-
-```go
-os.Unsetenv("DB_HOST")
-host := env.Get("DB_HOST", "localhost")
-env.Dump(host)
-// #string "localhost"
-```
-
-_Example: prefer existing value_
+_Example: typed defaults_
 
 ```go
-_ = os.Setenv("DB_HOST", "db.internal")
-host = env.Get("DB_HOST", "localhost")
-env.Dump(host)
-// #string "db.internal"
-```
-
-### <a id="getbool"></a>GetBool
-
-GetBool parses a boolean from an environment variable or fallback string.
-
-_Example: numeric truthy_
-
-```go
-_ = os.Setenv("DEBUG", "1")
-debug := env.GetBool("DEBUG", "false")
-env.Dump(debug)
-// #bool true
-```
-
-_Example: fallback string_
-
-```go
-os.Unsetenv("DEBUG")
-debug = env.GetBool("DEBUG", "false")
-env.Dump(debug)
-// #bool false
-```
-
-### <a id="getduration"></a>GetDuration
-
-GetDuration parses a Go duration string (e.g. "5s", "10m", "1h").
-
-_Example: override request timeout_
-
-```go
-_ = os.Setenv("HTTP_TIMEOUT", "30s")
-timeout := env.GetDuration("HTTP_TIMEOUT", "5s")
-env.Dump(timeout)
-// #time.Duration 30s
-```
-
-_Example: fallback when unset_
-
-```go
-os.Unsetenv("HTTP_TIMEOUT")
-timeout = env.GetDuration("HTTP_TIMEOUT", "5s")
-env.Dump(timeout)
-// #time.Duration 5s
+_ = os.Setenv("WORKERS", "0")
+fmt.Println(env.Get("WORKERS", 4))
+// 0
+_ = os.Unsetenv("HTTP_TIMEOUT")
+fmt.Println(env.Get("HTTP_TIMEOUT", 5*time.Second))
+// 5s
+_ = os.Setenv("MAIL_ENABLED", "off")
+mail := env.WithPrefix("MAIL")
+fmt.Println(env.Get(mail.Key("ENABLED"), true))
+// false
 ```
 
 ### <a id="getenum"></a>GetEnum
@@ -714,72 +647,6 @@ os.Unsetenv("APP_ENV")
 appEnv = env.GetEnum("APP_ENV", "local", []string{"local", "staging", "production"})
 env.Dump(appEnv)
 // #string "local"
-```
-
-### <a id="getfloat"></a>GetFloat
-
-GetFloat parses a float64 from an environment variable or fallback string.
-
-_Example: override threshold_
-
-```go
-_ = os.Setenv("THRESHOLD", "0.82")
-threshold := env.GetFloat("THRESHOLD", "0.75")
-env.Dump(threshold)
-// #float64 0.82
-```
-
-_Example: fallback with decimal string_
-
-```go
-os.Unsetenv("THRESHOLD")
-threshold = env.GetFloat("THRESHOLD", "0.75")
-env.Dump(threshold)
-// #float64 0.75
-```
-
-### <a id="getint"></a>GetInt
-
-GetInt parses an int from an environment variable or fallback string.
-
-_Example: fallback used_
-
-```go
-os.Unsetenv("PORT")
-port := env.GetInt("PORT", "3000")
-env.Dump(port)
-// #int 3000
-```
-
-_Example: env overrides fallback_
-
-```go
-_ = os.Setenv("PORT", "8080")
-port = env.GetInt("PORT", "3000")
-env.Dump(port)
-// #int 8080
-```
-
-### <a id="getint64"></a>GetInt64
-
-GetInt64 parses an int64 from an environment variable or fallback string.
-
-_Example: parse large numbers safely_
-
-```go
-_ = os.Setenv("MAX_SIZE", "1048576")
-size := env.GetInt64("MAX_SIZE", "512")
-env.Dump(size)
-// #int64 1048576
-```
-
-_Example: fallback when unset_
-
-```go
-os.Unsetenv("MAX_SIZE")
-size = env.GetInt64("MAX_SIZE", "512")
-env.Dump(size)
-// #int64 512
 ```
 
 ### <a id="getmap"></a>GetMap
@@ -865,108 +732,21 @@ env.Dump(peers)
 // #[]string []
 ```
 
-### <a id="getuint"></a>GetUint
-
-GetUint parses a uint from an environment variable or fallback string.
-
-_Example: defaults to fallback when missing_
-
-```go
-os.Unsetenv("WORKERS")
-workers := env.GetUint("WORKERS", "4")
-env.Dump(workers)
-// #uint 4
-```
-
-_Example: uses provided unsigned value_
-
-```go
-_ = os.Setenv("WORKERS", "16")
-workers = env.GetUint("WORKERS", "4")
-env.Dump(workers)
-// #uint 16
-```
-
-### <a id="getuint64"></a>GetUint64
-
-GetUint64 parses a uint64 from an environment variable or fallback string.
-
-_Example: high range values_
-
-```go
-_ = os.Setenv("MAX_ITEMS", "5000")
-maxItems := env.GetUint64("MAX_ITEMS", "100")
-env.Dump(maxItems)
-// #uint64 5000
-```
-
-_Example: fallback when unset_
-
-```go
-os.Unsetenv("MAX_ITEMS")
-maxItems = env.GetUint64("MAX_ITEMS", "100")
-env.Dump(maxItems)
-// #uint64 100
-```
-
 ### <a id="mustget"></a>MustGet
 
-MustGet returns the value of key or panics if missing/empty.
+MustGet reads a required setting at startup. Missing, empty, or invalid
+values panic with the key so diagnostics never expose the raw value.
+It accepts the same scalar types as Get.
 
-_Example: required secret_
-
-```go
-_ = os.Setenv("API_SECRET", "s3cr3t")
-secret := env.MustGet("API_SECRET")
-env.Dump(secret)
-// #string "s3cr3t"
-```
-
-_Example: panic on missing value_
-
-```go
-os.Unsetenv("API_SECRET")
-secret = env.MustGet("API_SECRET") // panics: env variable missing: API_SECRET
-```
-
-### <a id="mustgetbool"></a>MustGetBool
-
-MustGetBool returns a required bool or panics when the value is missing or invalid.
-
-_Example: gate features explicitly_
-
-```go
-_ = os.Setenv("FEATURE_ENABLED", "true")
-enabled := env.MustGetBool("FEATURE_ENABLED")
-env.Dump(enabled)
-// #bool true
-```
-
-_Example: panic on invalid value_
-
-```go
-_ = os.Setenv("FEATURE_ENABLED", "maybe")
-_ = env.MustGetBool("FEATURE_ENABLED") // panics when parsing
-```
-
-### <a id="mustgetint"></a>MustGetInt
-
-MustGetInt returns a required int or panics when the value is missing or invalid.
-
-_Example: ensure numeric port_
+_Example: required settings_
 
 ```go
 _ = os.Setenv("PORT", "8080")
-port := env.MustGetInt("PORT")
-env.Dump(port)
-// #int 8080
-```
-
-_Example: panic on bad value_
-
-```go
-_ = os.Setenv("PORT", "not-a-number")
-_ = env.MustGetInt("PORT") // panics when parsing
+fmt.Println(env.MustGet[int]("PORT"))
+// 8080
+_ = os.Setenv("HTTP_TIMEOUT", "2s")
+fmt.Println(env.MustGet[time.Duration]("HTTP_TIMEOUT"))
+// 2s
 ```
 
 ### <a id="scope-child"></a>Scope.Child
@@ -1017,29 +797,9 @@ env.Dump(names)
 
 Get returns the string value for key within the scope.
 
-### <a id="scope-getbool"></a>Scope.GetBool
-
-GetBool returns the bool value for key within the scope.
-
-### <a id="scope-getduration"></a>Scope.GetDuration
-
-GetDuration returns the duration value for key within the scope.
-
 ### <a id="scope-getenum"></a>Scope.GetEnum
 
 GetEnum returns the enum value for key within the scope.
-
-### <a id="scope-getfloat"></a>Scope.GetFloat
-
-GetFloat returns the float64 value for key within the scope.
-
-### <a id="scope-getint"></a>Scope.GetInt
-
-GetInt returns the int value for key within the scope.
-
-### <a id="scope-getint64"></a>Scope.GetInt64
-
-GetInt64 returns the int64 value for key within the scope.
 
 ### <a id="scope-getmap"></a>Scope.GetMap
 
@@ -1053,38 +813,9 @@ GetMapInt returns the int map value for key within the scope.
 
 GetSlice returns the string slice value for key within the scope.
 
-### <a id="scope-getuint"></a>Scope.GetUint
-
-GetUint returns the uint value for key within the scope.
-
-### <a id="scope-getuint64"></a>Scope.GetUint64
-
-GetUint64 returns the uint64 value for key within the scope.
-
 ### <a id="scope-key"></a>Scope.Key
 
 Key builds the fully qualified environment key for key within the scope.
-
-### <a id="value"></a>Value
-
-Value reads key using the type of fallback. Missing, empty, or invalid values use
-fallback. Explicit zero and false values take precedence over the default.
-Supported defaults are string, bool, int, int64, uint, uint64, float64, and time.Duration.
-
-_Example: typed defaults_
-
-```go
-_ = os.Setenv("WORKERS", "0")
-fmt.Println(env.Value("WORKERS", 4))
-// 0
-_ = os.Unsetenv("HTTP_TIMEOUT")
-fmt.Println(env.Value("HTTP_TIMEOUT", 5*time.Second))
-// 5s
-_ = os.Setenv("MAIL_ENABLED", "off")
-mail := env.WithPrefix("MAIL")
-fmt.Println(env.Value(mail.Key("ENABLED"), true))
-// false
-```
 
 ### <a id="withprefix"></a>WithPrefix
 

@@ -2,15 +2,15 @@ package env_test
 
 import (
 	"os"
-	"strconv"
+
 	"testing"
 	"time"
 
-	"goforj.dev/env/v2"
+	"goforj.dev/env/v3"
 )
 
-// TestValue covers type inference, invalid input and explicit zero values for each scalar.
-func TestValue(t *testing.T) {
+// TestScalarDefaults covers type inference, invalid input and explicit zero values for each scalar.
+func TestScalarDefaults(t *testing.T) {
 	checkValue(t, " workers ", "none", " workers ", "")
 	checkValue(t, " off ", true, false, "not-bool")
 	checkValue(t, "0", 4, 0, "1.5")
@@ -29,38 +29,36 @@ func checkValue[T string | bool | int | int64 | uint | uint64 | float64 | time.D
 	if err := os.Unsetenv(key); err != nil {
 		t.Fatal(err)
 	}
-	if got := env.Value(key, fallback); got != fallback {
+	if got := env.Get(key, fallback); got != fallback {
 		t.Fatalf("unset %T returned %v, want %v", fallback, got, fallback)
+	}
+	t.Setenv(key, raw)
+	if got := env.MustGet[T](key); got != want {
+		t.Fatalf("MustGet returned %v, want %v", got, want)
 	}
 	for _, tc := range []struct {
 		raw  string
 		want T
 	}{{raw, want}, {"", fallback}, {invalid, fallback}} {
 		t.Setenv(key, tc.raw)
-		if got := env.Value(key, fallback); got != tc.want {
-			t.Fatalf("Value(%q, %T) = %v, want %v", tc.raw, fallback, got, tc.want)
+		if got := env.Get(key, fallback); got != tc.want {
+			t.Fatalf("Get(%q, %T) = %v, want %v", tc.raw, fallback, got, tc.want)
 		}
 	}
 }
 
-// TestValueGetterParity guards platform-sized parsing and the existing boolean vocabulary.
-func TestValueGetterParity(t *testing.T) {
-	const key = "TEST_VALUE_PARITY"
-	for _, raw := range []string{"0", "-1", "4294967296", "18446744073709551616", "OFF", "yes", " on ", "bad", "1.5s", "0s"} {
-		t.Setenv(key, raw)
-		if got, want := env.Value(key, 7), env.GetInt(key, "7"); got != want {
-			t.Errorf("int %q: %d, want %d", raw, got, want)
-		}
-		if got, want := env.Value(key, uint(7)), env.GetUint(key, "7"); got != want {
-			t.Errorf("uint %q: %d, want %d", raw, got, want)
-		}
-		if got, want := env.Value(key, time.Minute), env.GetDuration(key, "1m"); got != want {
-			t.Errorf("duration %q: %v, want %v", raw, got, want)
-		}
-		for _, fallback := range []bool{false, true} {
-			if got, want := env.Value(key, fallback), env.GetBool(key, strconv.FormatBool(fallback)); got != want {
-				t.Errorf("bool %q: %v, want %v", raw, got, want)
-			}
-		}
+// TestRequiredDiagnostics checks both failure paths without disclosing a setting.
+func TestRequiredDiagnostics(t *testing.T) {
+	const key = "TEST_REQUIRED_TIMEOUT"
+	for _, tc := range []struct{ raw, want string }{{"", "env variable missing: " + key}, {"private-value", "invalid env variable: " + key}} {
+		t.Run(tc.want, func(t *testing.T) {
+			t.Setenv(key, tc.raw)
+			defer func() {
+				if got := recover(); got != tc.want {
+					t.Fatalf("panic = %v, want %v", got, tc.want)
+				}
+			}()
+			env.MustGet[time.Duration](key)
+		})
 	}
 }
