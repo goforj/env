@@ -1,6 +1,8 @@
 package env_test
 
 import (
+	"os"
+	"strconv"
 	"testing"
 	"time"
 
@@ -23,6 +25,13 @@ func TestValue(t *testing.T) {
 func checkValue[T string | bool | int | int64 | uint | uint64 | float64 | time.Duration](t *testing.T, raw string, fallback, want T, invalid string) {
 	t.Helper()
 	key := env.WithPrefix("TEST").Key("VALUE")
+	t.Setenv(key, "")
+	if err := os.Unsetenv(key); err != nil {
+		t.Fatal(err)
+	}
+	if got := env.Value(key, fallback); got != fallback {
+		t.Fatalf("unset %T returned %v, want %v", fallback, got, fallback)
+	}
 	for _, tc := range []struct {
 		raw  string
 		want T
@@ -30,6 +39,28 @@ func checkValue[T string | bool | int | int64 | uint | uint64 | float64 | time.D
 		t.Setenv(key, tc.raw)
 		if got := env.Value(key, fallback); got != tc.want {
 			t.Fatalf("Value(%q, %T) = %v, want %v", tc.raw, fallback, got, tc.want)
+		}
+	}
+}
+
+// TestValueGetterParity guards platform-sized parsing and the existing boolean vocabulary.
+func TestValueGetterParity(t *testing.T) {
+	const key = "TEST_VALUE_PARITY"
+	for _, raw := range []string{"0", "-1", "4294967296", "18446744073709551616", "OFF", "yes", " on ", "bad", "1.5s", "0s"} {
+		t.Setenv(key, raw)
+		if got, want := env.Value(key, 7), env.GetInt(key, "7"); got != want {
+			t.Errorf("int %q: %d, want %d", raw, got, want)
+		}
+		if got, want := env.Value(key, uint(7)), env.GetUint(key, "7"); got != want {
+			t.Errorf("uint %q: %d, want %d", raw, got, want)
+		}
+		if got, want := env.Value(key, time.Minute), env.GetDuration(key, "1m"); got != want {
+			t.Errorf("duration %q: %v, want %v", raw, got, want)
+		}
+		for _, fallback := range []bool{false, true} {
+			if got, want := env.Value(key, fallback), env.GetBool(key, strconv.FormatBool(fallback)); got != want {
+				t.Errorf("bool %q: %v, want %v", raw, got, want)
+			}
 		}
 	}
 }
