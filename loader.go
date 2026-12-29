@@ -335,8 +335,8 @@ func applyEnvironmentLoadPlan(previous map[string]loadedEnvironmentValue, baseli
 	// APP_ENV=local for a process override and ignores the base file.
 	for key, value := range plan.defaults {
 		next[key] = loadedEnvironmentValue{
-			original: baseline[key],
-			applied:  environmentSnapshot{value: value, present: true},
+			// The default filled an absent key, even if it existed at first load.
+			applied: environmentSnapshot{value: value, present: true},
 		}
 	}
 	for key, value := range plan.fileValues {

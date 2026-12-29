@@ -1034,3 +1034,32 @@ func TestReloadReplacesDefaultAppEnv(t *testing.T) {
 		t.Fatalf("process override selected %q, want production", got)
 	}
 }
+
+func TestReloadKeepsLocalAfterProcessSelectionRemoved(t *testing.T) {
+	const key = "ENV_RELOAD_MARKER"
+	directory := t.TempDir()
+	prepareLoaderTest(t, key)
+	_ = os.Unsetenv(key)
+	changeWorkingDirectory(t, directory)
+	writeEnvFile(t, directory, fileEnv, "")
+	writeEnvFile(t, directory, envFileLocal, key+"=local\n")
+	writeEnvFile(t, directory, envFileProd, key+"=production\n")
+	t.Setenv("APP_ENV", Production)
+	if err := Load(); err != nil {
+		t.Fatal(err)
+	}
+	if got := os.Getenv(key); got != Production {
+		t.Fatalf("initial layer = %q", got)
+	}
+	if err := os.Unsetenv("APP_ENV"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i <= 2; i++ {
+		if err := Reload(); err != nil {
+			t.Fatal(err)
+		}
+		if got, layer := os.Getenv("APP_ENV"), os.Getenv(key); got != Local || layer != Local {
+			t.Errorf("reload %d: APP_ENV=%q, layer=%q, want local for both", i, got, layer)
+		}
+	}
+}
