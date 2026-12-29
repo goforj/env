@@ -993,3 +993,44 @@ func captureStdout(t *testing.T, fn func()) string {
 	os.Stdout = original
 	return output
 }
+
+// TestReloadReplacesDefaultAppEnv checks that a loader default never masks a new file selection.
+func TestReloadReplacesDefaultAppEnv(t *testing.T) {
+	const key = "ENV_QPASS_RELOAD_LAYER"
+	directory := t.TempDir()
+	prepareLoaderTest(t, key)
+	_ = os.Unsetenv("APP_ENV")
+	_ = os.Unsetenv(key)
+	changeWorkingDirectory(t, directory)
+	writeEnvFile(t, directory, envFileLocal, key+"=local\n")
+	writeEnvFile(t, directory, envFileProd, key+"=production\n")
+	writeEnvFile(t, directory, envFileStaging, key+"=staging\n")
+	if err := Load(); err != nil {
+		t.Fatal(err)
+	}
+	if got := os.Getenv("APP_ENV"); got != Local {
+		t.Fatalf("default APP_ENV = %q", got)
+	}
+	for _, tc := range []struct{ base, want string }{
+		{"APP_ENV=production\n", Production},
+		{"", Local},
+		{"APP_ENV=staging\n", Staging},
+	} {
+		writeEnvFile(t, directory, fileEnv, tc.base)
+		if err := Reload(); err != nil {
+			t.Fatal(err)
+		}
+		if got, layer := os.Getenv("APP_ENV"), os.Getenv(key); got != tc.want || layer != tc.want {
+			t.Errorf("after loading %q: APP_ENV=%q, layer=%q, want %q", tc.base, got, layer, tc.want)
+		}
+	}
+
+	// A process override must still take precedence over the file.
+	t.Setenv("APP_ENV", Production)
+	if err := Reload(); err != nil {
+		t.Fatal(err)
+	}
+	if got := os.Getenv(key); got != Production {
+		t.Fatalf("process override selected %q, want production", got)
+	}
+}
