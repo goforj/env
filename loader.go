@@ -40,7 +40,7 @@ type environmentSnapshot struct {
 	present bool
 }
 
-// loadedEnvironmentValue distinguishes an unchanged file value from a later process override.
+// loadedEnvironmentValue distinguishes an unchanged file or default value from a later process override.
 type loadedEnvironmentValue struct {
 	original environmentSnapshot
 	applied  environmentSnapshot
@@ -330,7 +330,15 @@ func applyEnvironmentLoadPlan(previous map[string]loadedEnvironmentValue, baseli
 		}
 	}
 
-	next := make(map[string]loadedEnvironmentValue, len(plan.fileValues))
+	next := make(map[string]loadedEnvironmentValue, len(plan.fileValues)+len(plan.defaults))
+	// A default is loader-owned too. Otherwise the next reload mistakes
+	// APP_ENV=local for a process override and ignores the base file.
+	for key, value := range plan.defaults {
+		next[key] = loadedEnvironmentValue{
+			// The default filled an absent key, even if it existed at first load.
+			applied: environmentSnapshot{value: value, present: true},
+		}
+	}
 	for key, value := range plan.fileValues {
 		applied := environmentSnapshot{value: value, present: true}
 		if loaded, ok := previous[key]; ok {
